@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale-1.0">
+    <title>Executive Energy Dashboard - Portfolio Overview</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        #map {
+            height: 300px;
+            border-radius: 0.75rem;
+        }
+        .leaflet-popup-content-wrapper {
+            background: #2d3748; /* dark:bg-gray-800 */
+            color: #e2e8f0; /* dark:text-gray-300 */
+            border-radius: 0.5rem;
+        }
+        .leaflet-popup-tip {
+            background: #2d3748;
+        }
+        .leaflet-control-zoom-in, .leaflet-control-zoom-out {
+            background-color: #4a5568 !important; /* dark:bg-gray-700 */
+            color: white !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-200">
+    <div class="flex flex-col h-screen">
+        <!-- Header -->
+        <header class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <svg class="w-8 h-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                    <h1 class="text-xl font-bold text-gray-800 dark:text-white">Executive Energy Overview</h1>
+                    <span class="text-sm text-gray-500 dark:text-gray-400">43 Sites Portfolio</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm font-medium">Reporting Period:</span>
+                    <div class="flex items-center space-x-2 bg-gray-100 dark:bg-gray-700 p-2 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-500 dark:text-gray-400"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+                        <select class="bg-transparent text-sm font-medium focus:outline-none">
+                            <option>This Month (Sept 2025)</option>
+                            <option>Last Month (Aug 2025)</option>
+                            <option>Last Quarter</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 overflow-auto">
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-6">
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md">
+                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Energy Cost (MTD)</p>
+                    <p id="totalCost" class="text-3xl font-bold text-gray-800 dark:text-white">₱0</p>
+                    <p class="text-sm text-green-500 flex items-center mt-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                        <span>2.5% vs last month</span>
+                    </p>
+                </div>
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md">
+                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Consumption (MTD)</p>
+                    <p id="totalConsumption" class="text-3xl font-bold text-gray-800 dark:text-white">0 <span class="text-xl">kWh</span></p>
+                     <p class="text-sm text-green-500 flex items-center mt-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                        <span>1.8% vs last month</span>
+                    </p>
+                </div>
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md">
+                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Avg. Cost / kWh</p>
+                    <p id="avgCostKwh" class="text-3xl font-bold text-gray-800 dark:text-white">₱0.00</p>
+                     <p class="text-sm text-red-500 flex items-center mt-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                        <span>0.7% vs last month</span>
+                    </p>
+                </div>
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md">
+                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Cost / Headcount</p>
+                    <p id="costPerHeadcount" class="text-3xl font-bold text-gray-800 dark:text-white">₱0.00</p>
+                     <p class="text-sm text-green-500 flex items-center mt-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                        <span>1.1% vs last month</span>
+                    </p>
+                </div>
+                 <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md">
+                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">kWh / Headcount</p>
+                    <p id="kwhPerHeadcount" class="text-3xl font-bold text-gray-800 dark:text-white">0.00 <span class="text-xl">kWh</span></p>
+                     <p class="text-sm text-green-500 flex items-center mt-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                        <span>0.9% vs last month</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- Store Performance -->
+                <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md">
+                    <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Store Performance by Energy Cost (MTD)</h2>
+                    <div class="chart-container">
+                        <canvas id="storePerformanceChart"></canvas>
+                    </div>
+                </div>
+                <!-- Site Map -->
+                <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md">
+                    <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Site Energy Consumption Overview</h2>
+                     <div id="map"></div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Trend Chart -->
+                 <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md lg:col-span-2">
+                    <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Power Consumption vs. Cooling Degree Days (CDD)</h2>
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+                <!-- Live Portfolio Snapshot -->
+                <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md">
+                    <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Live Portfolio Snapshot</h2>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                <svg class="w-8 h-8 text-yellow-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Avg. Outdoor Temp.</p>
+                                    <p class="font-bold text-lg">31°C (Hot)</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                <svg class="w-8 h-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Active Headcount</p>
+                                    <p id="totalHeadcount" class="font-bold text-lg">0</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h3 class="text-md font-semibold text-gray-800 dark:text-white mt-6 mb-3">Key Insights</h3>
+                    <ul class="space-y-4 text-sm">
+                        <li class="flex items-start space-x-3">
+                            <span class="flex-shrink-0 h-5 w-5 rounded-full bg-red-500 text-white flex items-center justify-center font-bold">!</span>
+                            <p class="text-gray-700 dark:text-gray-300"><strong class="font-semibold text-red-500">SM Megamall:</strong> kWh per headcount is 15% above portfolio average. Investigate HVAC settings during peak hours.</p>
+                        </li>
+                         <li class="flex items-start space-x-3">
+                           <span class="flex-shrink-0 h-5 w-5 rounded-full bg-green-500 text-white flex items-center justify-center font-bold">✓</span>
+                            <p class="text-gray-700 dark:text-gray-300"><strong class="font-semibold text-green-500">SM City Baguio:</strong> Maintained status as most efficient store (kWh/headcount) for the 3rd consecutive month.</p>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const chartFontColor = document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#374151';
+            const chartGridColor = document.documentElement.classList.contains('dark') ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+
+            // --- Data for 43 sites with accurate locations ---
+            const siteLocations = [
+                { name: 'SM Mall of Asia', lat: 14.53507, lng: 120.98216 },
+                { name: 'SM Megamall', lat: 14.58445, lng: 121.05677 },
+                { name: 'SM North EDSA', lat: 14.65703, lng: 121.03048 },
+                { name: 'Uptown BGC', lat: 14.55606, lng: 121.05469 },
+                { name: 'SM Makati (Ayala)', lat: 14.55473, lng: 121.02445 },
+                { name: 'Greenbelt', lat: 14.55286, lng: 121.02303 },
+                { name: 'Glorietta', lat: 14.55468, lng: 121.02398 },
+                { name: 'Robinsons Place Manila', lat: 14.57595, lng: 120.98395 },
+                { name: 'Robinsons Ermita', lat: 14.57595, lng: 120.98395 },
+                { name: 'Robinsons Magnolia', lat: 14.63330, lng: 121.04480 },
+                { name: 'Robinsons Galleria', lat: 14.58605, lng: 121.05985 },
+                { name: 'Robinsons Galleria South', lat: 14.32980, lng: 121.08490 },
+                { name: 'Gateway Mall', lat: 14.60958, lng: 121.05503 },
+                { name: 'SM Aura Premier', lat: 14.55402, lng: 121.04563 },
+                { name: 'Ayala Center Cebu', lat: 10.31733, lng: 123.90189 },
+                { name: 'SM Seaside City Cebu', lat: 10.28039, lng: 123.88184 },
+                { name: 'SM City Cebu (Mabolo)', lat: 10.31234, lng: 123.92002 },
+                { name: 'SM City Clark', lat: 15.16882, lng: 120.58010 },
+                { name: 'SM City Baguio', lat: 16.40882, lng: 120.59937 },
+                { name: 'SM City Bacolod', lat: 10.67177, lng: 122.94414 },
+                { name: 'SM City Iloilo', lat: 10.70883, lng: 122.55399 },
+                { name: 'Ayala Center Cebu (duplicate)', lat: 10.31733, lng: 123.90189 },
+                { name: 'Abreeza Mall', lat: 7.06377, lng: 125.59704 },
+                { name: 'SM Lanang Premier', lat: 7.09545, lng: 125.62954 },
+                { name: 'SM City Santa Rosa (Vista)', lat: 14.28333, lng: 121.11500 },
+                { name: 'Vista Mall NoMo (North Molino)', lat: 14.45000, lng: 120.89000 },
+                { name: 'Vista Mall Bataan', lat: 14.67600, lng: 120.52960 },
+                { name: 'Ayala Vertis North', lat: 14.65770, lng: 121.03170 },
+                { name: 'Ayala U.P. Town Center', lat: 14.65161, lng: 121.06407 },
+                { name: 'SM Southmall', lat: 14.42902, lng: 120.99629 },
+                { name: 'SM City Fairview', lat: 14.65870, lng: 121.05750 },
+                { name: 'Cloverleaf', lat: 14.62400, lng: 121.07500 },
+                { name: 'SM City Iloilo (Parola)', lat: 10.70883, lng: 122.55399 },
+                { name: 'SM City Naga', lat: 13.61556, lng: 123.17596 },
+                { name: 'SM City Lucena', lat: 13.94110, lng: 121.60909 },
+                { name: 'SM City Cagayan de Oro', lat: 8.45218, lng: 124.63167 },
+                { name: 'Limketkai Center', lat: 8.48436, lng: 124.64777 },
+                { name: 'SM City Zamboanga', lat: 6.91472, lng: 122.07084 },
+                { name: 'Evia Lifestyle Center', lat: 14.41420, lng: 120.99280 },
+                { name: 'Ayala Malls Manila Bay', lat: 14.51111, lng: 120.98930 },
+                { name: 'SM City Taytay / Ortigas East', lat: 14.59000, lng: 121.09100 },
+                { name: 'Festival Mall Alabang', lat: 14.4168, lng: 121.0428 },
+                { name: 'Alabang Town Center', lat: 14.4187, lng: 121.0330 }
+            ];
+
+            const storeData = siteLocations.map(site => ({
+                ...site,
+                cost: 30000 + Math.random() * 40000,
+                headcount: 50 + Math.floor(Math.random() * 200) // Random headcount per store
+            })).sort((a, b) => b.cost - a.cost);
+
+            // --- Calculate KPIs ---
+            const totalCost = storeData.reduce((sum, s) => sum + s.cost, 0);
+            const totalHeadcount = storeData.reduce((sum, s) => sum + s.headcount, 0);
+            const totalConsumption = totalCost / 9.40; // Assuming avg cost/kwh
+            const avgCostKwh = totalCost / totalConsumption;
+            const costPerHeadcount = totalCost / totalHeadcount;
+            const kwhPerHeadcount = totalConsumption / totalHeadcount;
+            
+            // --- Update KPI Cards ---
+            document.getElementById('totalCost').textContent = `₱${Math.round(totalCost).toLocaleString()}`;
+            document.getElementById('totalConsumption').innerHTML = `${Math.round(totalConsumption).toLocaleString()} <span class="text-xl">kWh</span>`;
+            document.getElementById('avgCostKwh').textContent = `₱${avgCostKwh.toFixed(2)}`;
+            document.getElementById('costPerHeadcount').textContent = `₱${costPerHeadcount.toFixed(2)}`;
+            document.getElementById('kwhPerHeadcount').innerHTML = `${kwhPerHeadcount.toFixed(2)} <span class="text-xl">kWh</span>`;
+            document.getElementById('totalHeadcount').textContent = totalHeadcount.toLocaleString();
+
+
+            // --- Chart 1: Store Performance ---
+            const top5 = storeData.slice(0, 5);
+            const bottom5 = storeData.slice(-5).reverse();
+            const performanceData = [...top5, ...bottom5];
+
+            new Chart(document.getElementById('storePerformanceChart'), {
+                type: 'bar',
+                data: {
+                    labels: performanceData.map(d => d.name),
+                    datasets: [{
+                        label: 'Energy Cost (PHP)',
+                        data: performanceData.map(d => d.cost),
+                        backgroundColor: (context) => {
+                            return context.dataIndex < 5 ? 'rgba(239, 68, 68, 0.6)' : 'rgba(34, 197, 94, 0.6)';
+                        },
+                         borderColor: (context) => {
+                            return context.dataIndex < 5 ? '#ef4444' : '#22c55e';
+                        },
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: chartFontColor }, grid: { color: chartGridColor } },
+                        y: { ticks: { color: chartFontColor }, grid: { color: chartGridColor } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `₱${context.raw.toLocaleString()}`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- Chart 2: Cooling Degree Days Correlation Trend ---
+            const daysInMonth = dayjs('2025-09-01').daysInMonth();
+            const trendLabels = Array.from({length: daysInMonth}, (_, i) => `Sep ${i + 1}`);
+
+            const baseTemperature = 24; // Base temperature for CDD calculation in °C
+            const dailyCddData = [];
+            const dailyConsumptionData = [];
+
+            for (let i = 0; i < daysInMonth; i++) {
+                // Simulate daily average temperature for September in the Philippines
+                const avgTemp = 27 + Math.random() * 5;
+                const cdd = Math.max(0, avgTemp - baseTemperature);
+                dailyCddData.push(cdd);
+
+                // Make consumption correlate with CDD
+                const baseConsumption = 5500; // Base daily consumption for the portfolio
+                const cddFactor = 200; // Extra kWh per CDD point
+                const randomFluctuation = (Math.random() - 0.5) * 500;
+                dailyConsumptionData.push(baseConsumption + (cdd * cddFactor) + randomFluctuation);
+            }
+
+            new Chart(document.getElementById('trendChart'), {
+                type: 'bar',
+                data: {
+                    labels: trendLabels,
+                    datasets: [{
+                        label: 'Power Consumption (kWh)',
+                        data: dailyConsumptionData,
+                        backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                        borderColor: '#3b82f6',
+                        yAxisID: 'y',
+                        order: 2
+                    }, {
+                        type: 'line',
+                        label: 'Cooling Degree Days (CDD)',
+                        data: dailyCddData,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                        yAxisID: 'y1',
+                        tension: 0.3,
+                        fill: true,
+                        order: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        x: { ticks: { color: chartFontColor }, grid: { color: chartGridColor } },
+                        y: { 
+                            position: 'left',
+                            title: { display: true, text: 'Power Consumption (kWh)', color: '#3b82f6'},
+                            ticks: { color: '#3b82f6', callback: value => `${(value/1000).toFixed(1)}k` },
+                            grid: { color: chartGridColor }
+                        },
+                        y1: { 
+                            position: 'right',
+                            title: { display: true, text: 'Cooling Degree Days (CDD)', color: '#ef4444'},
+                            ticks: { color: '#ef4444' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    },
+                     plugins: { 
+                         legend: { 
+                            labels: { color: chartFontColor } 
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        let unit = '';
+                                        if (context.dataset.label.includes('kWh')) {
+                                            unit = ' kWh';
+                                        } else if (context.dataset.label.includes('CDD')) {
+                                            unit = ' CDD';
+                                        }
+                                        label += context.parsed.y.toFixed(2) + unit;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- Map Initialization ---
+            const map = L.map('map').setView([12.8797, 121.7740], 6); // Centered on the Philippines
+             L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                subdomains: 'abcd',
+                maxZoom: 20
+            }).addTo(map);
+
+            const maxCost = Math.max(...storeData.map(s => s.cost));
+            storeData.forEach(store => {
+                const costRatio = store.cost / maxCost;
+                let color = '#22c55e'; // Green
+                if (costRatio > 0.66) color = '#ef4444'; // Red
+                else if (costRatio > 0.33) color = '#f97316'; // Orange
+
+                L.circleMarker([store.lat, store.lng], {
+                    radius: 5 + costRatio * 10,
+                    color: 'white',
+                    weight: 1,
+                    fillColor: color,
+                    fillOpacity: 0.7
+                }).addTo(map).bindPopup(`<b>${store.name}</b><br>Cost: ₱${Math.round(store.cost).toLocaleString()}<br>Headcount: ${store.headcount}`);
+            });
+        });
+    </script>
+</body>
+</html>
+
